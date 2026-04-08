@@ -20,9 +20,11 @@ app.use(cors({
 
 import healthCheckRouter from "./routes/healthcheck_routes.js";
 import authRoutes from "./routes/auth-routes.js";
+import projectRoutes from "./routes/project-routes.js";
 app.use("/api/v1/healthCheck", healthCheckRouter);
 app.use("/api/v1/users", authRoutes);
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/projects", projectRoutes);
 
 app.get("/", (req, res) => {
   res.send("welcome to basecampy");

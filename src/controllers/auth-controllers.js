@@ -279,7 +279,7 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
    // ✅ ADD HERE
-  console.log("Cookies:", req.cookies);
+  // console.log("Cookies:", req.cookies);
   const incomingRefreshToken =
     req.cookies.refreshToken || req.body.refreshToken;
 
@@ -296,8 +296,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     // const user = await User.findById(decodedToken.userId);
 
     // ✅ ADD THESE LOGS HERE
-    console.log("Incoming:", incomingRefreshToken);
-    console.log("DB:", user?.refreshToken);
+    // console.log("Incoming:", incomingRefreshToken);
+    // console.log("DB:", user?.refreshToken);
 
     if (!user || user.refreshToken !== incomingRefreshToken) {
       throw new ApiError(401, "Invalid refresh token");

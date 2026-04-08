@@ -1,4 +1,5 @@
 import {body} from 'express-validator';
+import { AvailableUserRoles } from '../utils/constants.js';
 
 
 const userRegisterValidator = ()=>{
@@ -36,10 +37,26 @@ const userResetPasswordValidator = ()=>{
     ];
 }
 
+const projectCreateValidator = ()=>{
+    return [
+        body("name").trim().notEmpty().withMessage("Project name is required"),
+        body("description").trim().optional(),
+    ];
+}
+
+const addMemberToProjectValidator = ()=>{
+    return [
+        body("email").trim().isEmail().withMessage("Invalid email address").notEmpty().withMessage("Email is required"),
+        body("role").trim().notEmpty().withMessage("Role is required").isIn(AvailableUserRoles).withMessage("Invalid role"),
+    ];
+}
+
 export{
     userRegisterValidator,
     userLoginValidator,
     userChangeCurrentPasswordValidator,
     userForgotPasswordValidator,
     userResetPasswordValidator,
+    projectCreateValidator,
+    addMemberToProjectValidator
 }
