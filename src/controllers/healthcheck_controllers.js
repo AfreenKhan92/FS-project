@@ -11,8 +11,9 @@ import {asyncHandler} from "../utils/async-handler.js";
     
 //    }
 // }
-
+import logger from "../utils/logger.js";    
 const healthCheck = asyncHandler(async(req, res) => {
+    logger.info("Health check requested");
     res.status(200)
     .json(new ApiResponse(200,{message: "Server is running"}))
 });

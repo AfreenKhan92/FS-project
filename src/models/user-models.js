@@ -72,12 +72,11 @@ userSchema.pre("save", async function () {
     
   });
 
-  userSchema.methods.isPasswordCorrect = async function 
-  (password) {
+  userSchema.methods.isPasswordCorrect = async function(password) {
     return await bcrypt.compare(password, this.password);
   };  
 
-
+// methods to generate access token and refresh token for the user and also a method to generate a temporary token for forgot password and email verification
   userSchema.methods.generateAccessToken = function () {
     return jwt.sign(
       {
@@ -92,7 +91,7 @@ userSchema.pre("save", async function () {
       }
     );
   };
-
+// method to generate refresh token for the user
   userSchema.methods.generateRefreshToken = function () {
     return jwt.sign(
       { _id: this._id     

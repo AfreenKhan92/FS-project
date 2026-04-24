@@ -14,7 +14,7 @@ const taskSchema = new Schema({
   status: {
     type: String,
     enum: AvailableTaskStatus,
-    default: TaskStatusEnum.PENDING
+    default: TaskStatusEnum.TODO
   },
   attachments: { 
     type: [{ 

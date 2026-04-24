@@ -17,7 +17,7 @@ const sendEmail = async (options) => {
   console.log("SMTP HOST:", process.env.MAILTRAP_SMTP_HOST);
   const transporter = nodemailer.createTransport({
     host: process.env.MAILTRAP_SMTP_HOST,
-    port:Number (process.env.MAILTRAP_SMTP_PORT),
+    port: Number(process.env.MAILTRAP_SMTP_PORT),
     secure: false,
     auth: {
       user: process.env.MAILTRAP_SMTP_USER,
@@ -44,18 +44,18 @@ const sendEmail = async (options) => {
   }
 };
 
-const emailVerificationMailgenContent = (username, verficationUrl) => {
+const emailVerificationMailgenContent = (username, verificationUrl) => {
   return {
     body: {
       name: username,
-      intro: "Welcome to our App! we'are excited to have you on board.",
+      intro: "Welcome to our App! We're excited to have you on board.",
       action: {
         instructions:
           "To verify your email please click on the following button",
         button: {
           color: "#22BC66",
           text: "Verify your email",
-          link: verficationUrl,
+          link: verificationUrl,
         },
       },
       outro:

@@ -4,127 +4,135 @@ import { ProjectMember } from "../models/projectmember-models.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
-import { mongoose } from "mongoose";
+import mongoose from "mongoose";
 import { UserRolesEnum } from "../utils/constants.js";
+import logger from "../utils/logger.js";
 
-// Get all projects
+// 📄 Get all projects
 const getProjects = asyncHandler(async (req, res) => {
+  logger.info(`Fetching projects for user: ${req.user._id}`);
+
   const projects = await ProjectMember.aggregate([
-    { $match: { 
-      user: new mongoose.Types.ObjectId(req.user._id)
-    } 
-  },
+    {
+      $match: {
+        user: new mongoose.Types.ObjectId(req.user._id),
+      },
+    },
     {
       $lookup: {
         from: "projects",
         localField: "project",
         foreignField: "_id",
         as: "projects",
-        pipeline: [
-          {
-            $lookup: { 
-              from: "projectmembers",
-              localField: "_id",
-              foreignField: "projects",
-              as: "projectmembers"
-            }
-          },
-          {
-            $addFields: {
-              members: {
-                $size: "$projectmembers"
-              }
-            }
-          },
-          {$unwind: "$projects"},
-          {$project: {
-            project:{
-              _id: 1,
-              name: 1,
-              description: 1,
-              members: 1,
-              createdBy: 1,
-              createdAt: 1,
-
-            },
-            role: 1,
-            _id: 0
-          }}
-        ]
-      }
+      },
     },
   ]);
+
+  logger.info(`Projects fetched for user: ${req.user._id}`);
+
   return res
-  .status(200)
-  .json(new ApiResponse(200, projects, "Projects fetched successfully"));
+    .status(200)
+    .json(new ApiResponse(200, projects, "Projects fetched successfully"));
 });
 
-// Create a new project
+// 🆕 Create project
 const createProject = asyncHandler(async (req, res) => {
   const { name, description } = req.body;
 
-  const project = await Project.create({ 
+  logger.info(`Create project request by user: ${req.user._id}`);
+
+  if (!name) {
+    logger.warn("Project creation failed - name missing");
+    throw new ApiError(400, "Project name is required");
+  }
+
+  const project = await Project.create({
     name,
-    description, 
+    description,
     createdBy: new mongoose.Types.ObjectId(req.user._id),
   });
-    await ProjectMember.create({ 
-      project: new mongoose.Types.ObjectId(project._id), 
-      user: new mongoose.Types.ObjectId(req.user._id), 
-      role: UserRolesEnum.ADMIN 
-    });
 
+  await ProjectMember.create({
+    project: project._id,
+    user: req.user._id,
+    role: UserRolesEnum.ADMIN,
+  });
 
+  logger.info(`Project created: ${project._id}`);
 
   return res
-  .status(201)
-  .json(new ApiResponse(201, project, "Project created successfully"));
-
+    .status(201)
+    .json(new ApiResponse(201, project, "Project created successfully"));
 });
 
-// Get project by ID
+// 🔍 Get project by ID
 const getProjectById = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
+
+  logger.info(`Fetching project: ${projectId}`);
+
   const project = await Project.findById(projectId);
 
-  if (!project) throw new ApiError(404, "Project not found");
+  if (!project) {
+    logger.warn(`Project not found: ${projectId}`);
+    throw new ApiError(404, "Project not found");
+  }
 
   return res
-  .status(200)
-  .json(new ApiResponse(200, project, "Project fetched successfully"));
+    .status(200)
+    .json(new ApiResponse(200, project, "Project fetched successfully"));
 });
 
-// Update project
+// ✏️ Update project
 const updateProject = asyncHandler(async (req, res) => {
-  
   const { name, description } = req.body;
   const { projectId } = req.params;
 
-  const project = await Project.findByIdAndUpdate(projectId, 
-    { name, description }, 
-    { new: true });
-  if (!project) throw new ApiError(404, "Project not found");
+  logger.info(`Update project request: ${projectId}`);
+
+  const project = await Project.findByIdAndUpdate(
+    projectId,
+    { name, description },
+    { new: true }
+  );
+
+  if (!project) {
+    logger.warn(`Project not found: ${projectId}`);
+    throw new ApiError(404, "Project not found");
+  }
+
+  logger.info(`Project updated: ${projectId}`);
 
   return res
-  .status(200)
-  .json(new ApiResponse(200, project, "Project updated successfully"));
+    .status(200)
+    .json(new ApiResponse(200, project, "Project updated successfully"));
 });
 
-// Delete project
+// 🗑️ Delete project
 const deleteProject = asyncHandler(async (req, res) => {
-  const {projectId } = req.params;
+  const { projectId } = req.params;
+
+  logger.info(`Delete project request: ${projectId}`);
+
   const project = await Project.findByIdAndDelete(projectId);
 
-  if (!project) throw new ApiError(404, "Project not found");
+  if (!project) {
+    logger.warn(`Project not found: ${projectId}`);
+    throw new ApiError(404, "Project not found");
+  }
+
+  logger.info(`Project deleted: ${projectId}`);
 
   return res
-  .status(200)
-  .json(new ApiResponse(200, null, "Project deleted successfully"));
+    .status(200)
+    .json(new ApiResponse(200, null, "Project deleted successfully"));
 });
 
-// Get project members
+// 👥 Get members
 const getProjectMembers = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
+
+  logger.info(`Fetching members for project: ${projectId}`);
 
   if (!projectId) {
     throw new ApiError(400, "Project ID is required");
@@ -132,114 +140,119 @@ const getProjectMembers = asyncHandler(async (req, res) => {
 
   const members = await ProjectMember.find({
     project: new mongoose.Types.ObjectId(projectId),
-  }).populate("user", "email name"); 
+  }).populate("user", "email name");
 
-    if (!members || members.length === 0) {
+  if (!members || members.length === 0) {
+    logger.info(`No members found for project: ${projectId}`);
     return res
       .status(200)
       .json(new ApiResponse(200, [], "No members found"));
   }
 
-   return res
+  return res
     .status(200)
     .json(new ApiResponse(200, members, "Members fetched successfully"));
 });
 
-// Add member to project
+// ➕ Add member
 const addMemberToProject = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
   const { email, role } = req.body;
 
+  logger.info(`Add member request for project: ${projectId}`);
+
   if (!email || !role) {
-    throw new ApiError(400, "Email and role are required");
+    logger.warn("Missing email or role");
+    throw new ApiError(400, "Email and role required");
   }
 
   if (!Object.values(UserRolesEnum).includes(role)) {
+    logger.warn(`Invalid role: ${role}`);
     throw new ApiError(400, "Invalid role");
   }
 
   const user = await User.findOne({ email });
-  if (!user) throw new ApiError(404, "User not found");
+
+  if (!user) {
+    logger.warn(`User not found: ${email}`);
+    throw new ApiError(404, "User not found");
+  }
 
   const member = await ProjectMember.findOneAndUpdate(
     {
-      project: new mongoose.Types.ObjectId(projectId),
-      user: new mongoose.Types.ObjectId(user._id),
+      project: projectId,
+      user: user._id,
     },
     {
-      project: new mongoose.Types.ObjectId(projectId),
-      user: new mongoose.Types.ObjectId(user._id),
-      role: role,
+      project: projectId,
+      user: user._id,
+      role,
     },
-    {
-      new: true,
-      upsert: true,
-    }
+    { new: true, upsert: true }
   );
+
+  logger.info(`Member added/updated: ${user._id} in project ${projectId}`);
 
   return res
     .status(201)
     .json(new ApiResponse(201, member, "Member added successfully"));
 });
 
-// Update member role
+// 🔄 Update role
 const updateMemberRole = asyncHandler(async (req, res) => {
   const { projectId, userId } = req.params;
   const { newRole } = req.body;
 
-  // if (!AvailableUserRoles.includes(newRole)) 
-  //   throw new ApiError(400, "Invalid role");  
+  logger.info(`Update role request for user ${userId} in project ${projectId}`);
 
+  if (!Object.values(UserRolesEnum).includes(newRole)) {
+    logger.warn(`Invalid role: ${newRole}`);
+    throw new ApiError(400, "Invalid role");
+  }
 
-if (!Object.values(UserRolesEnum).includes(newRole)) {
-  throw new ApiError(400, "Invalid role");
-}
+  const projectMember = await ProjectMember.findOne({
+    project: projectId,
+    user: userId,
+  });
 
-  let projectMember = await ProjectMember.findOne(
-    { project: new mongoose.Types.ObjectId(projectId),
-      user: new mongoose.Types.ObjectId(userId) }
-  
-  );
-
-  if (!projectMember) 
+  if (!projectMember) {
+    logger.warn("Member not found");
     throw new ApiError(404, "Member not found");
+  }
 
-  const projectMem = await ProjectMember.findByIdAndUpdate(
-    projectMember._id,
-    { role :newRole},
-    { new: true }
-  );
-    if (!projectMember) 
-    throw new ApiError(404, "Member not found");
+  projectMember.role = newRole;
+  await projectMember.save();
+
+  logger.info(`Role updated for user ${userId}`);
 
   return res
-  .status(200)
-  .json(new ApiResponse(200, projectMem, "Member role updated successfully"));
+    .status(200)
+    .json(new ApiResponse(200, projectMember, "Role updated"));
 });
 
-// Delete member
+// ❌ Delete member
 const deleteMember = asyncHandler(async (req, res) => {
- const { projectId, userId } = req.params;
+  const { projectId, userId } = req.params;
 
-  let projectMember = await ProjectMember.findOne(
-    { project: new mongoose.Types.ObjectId(projectId),
-      user: new mongoose.Types.ObjectId(userId) }
- 
-  );
+  logger.info(`Delete member request: ${userId} from project ${projectId}`);
 
-  if (!projectMember) 
+  const projectMember = await ProjectMember.findOne({
+    project: projectId,
+    user: userId,
+  });
+
+  if (!projectMember) {
+    logger.warn("Member not found");
     throw new ApiError(404, "Member not found");
+  }
 
-  const projectMem = await ProjectMember.findByIdAndDelete(
-    projectMember._id,
-    
-  );
-    if (!projectMember) 
-    throw new ApiError(404, "Member not found");
+  await projectMember.deleteOne();
+
+  logger.info(`Member removed: ${userId}`);
 
   return res
-  .status(200)
-  .json(new ApiResponse(200, projectMem, "Member deleted successfully"));
+    .status(200)
+    .json(new ApiResponse(200, {}, "Member deleted successfully"));
 });
 
 export {
@@ -251,5 +264,5 @@ export {
   getProjectMembers,
   addMemberToProject,
   updateMemberRole,
-  deleteMember
+  deleteMember,
 };
